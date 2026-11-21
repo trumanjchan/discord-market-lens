@@ -1,8 +1,8 @@
 import nacl from "tweetnacl";
-import { askGroq } from "./groq.js";
+import { processQuestion, sendDiscordResponse } from "./groq.js";
 
 export default {
-	async fetch(request, env) {
+	async fetch(request, env, ctx) {
 		const url = new URL(request.url);
 
 		if (url.pathname === "/") {
@@ -51,18 +51,17 @@ export default {
 			if (interaction.type === 2) {
 				const question = interaction.data.options[0].value;
 
+				// Run Groq + send the answer in the background
+				ctx.waitUntil(
+					(async () => {
+						const answer = await processQuestion(question, env);
+						await sendDiscordResponse(interaction, answer);
+					})()
+				);
+
 				// Tell Discord we're processing the question
 				return Response.json({
 					type: 5
-				});
-
-				const answer = await askGroq(question, env);
-
-				return Response.json({
-					type: 4,
-					data: {
-						content: answer,
-					},
 				});
 			}
 		}
