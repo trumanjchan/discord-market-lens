@@ -9,12 +9,6 @@ export default {
 			return new Response("Hello World!");
 		}
 
-		if (url.pathname === "/groq") {
-			const answer = await askGroq("ping", env);
-
-			return new Response(answer);
-		}
-
 		if (url.pathname === "/api/interactions") {
 			if (request.method !== "POST") {
 				return new Response("Method Not Allowed", {
@@ -45,9 +39,31 @@ export default {
 				});
 			}
 
+
 			const interaction = JSON.parse(body);
+
+			// Discord PING
 			if (interaction.type === 1) {
 				return Response.json({ type: 1 });
+			}
+
+			// Slash command
+			if (interaction.type === 2) {
+				const question = interaction.data.options[0].value;
+
+				// Tell Discord we're processing the question
+				return Response.json({
+					type: 5
+				});
+
+				const answer = await askGroq(question, env);
+
+				return Response.json({
+					type: 4,
+					data: {
+						content: answer,
+					},
+				});
 			}
 		}
 

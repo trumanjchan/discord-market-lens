@@ -12,7 +12,7 @@
   },
   "license": "Apache-2.0",
   "author": "trumanjchan",
-  "type": "commonjs",
+  "type": "module",
   "main": "index.js",
   "scripts": {
     "start": "npx wrangler dev"
@@ -21,6 +21,7 @@
     "wrangler": "^4.166.0"
   },
   "dependencies": {
+    "dotenv": "^18.0.10",
     "openai": "^7.62.0",
     "tweetnacl": "^1.0.3"
   }
