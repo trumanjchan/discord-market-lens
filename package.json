@@ -19,5 +19,8 @@
   },
   "devDependencies": {
     "wrangler": "^4.166.0"
+  },
+  "dependencies": {
+    "openai": "^7.62.0"
   }
 }
