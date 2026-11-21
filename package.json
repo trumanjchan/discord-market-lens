@@ -21,6 +21,7 @@
     "wrangler": "^4.166.0"
   },
   "dependencies": {
-    "openai": "^7.62.0"
+    "openai": "^7.62.0",
+    "tweetnacl": "^1.0.3"
   }
 }
