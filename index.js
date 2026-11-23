@@ -1,5 +1,6 @@
 import nacl from "tweetnacl";
 import { processQuestion, sendDiscordResponse } from "./groq.js";
+import { snapshot } from "./alpaca.js";
 
 export default {
 	async fetch(request, env, ctx) {
@@ -49,12 +50,21 @@ export default {
 
 			// Slash command
 			if (interaction.type === 2) {
-				const question = interaction.data.options[0].value;
+				const command = interaction.data.name;
 
 				// Run Groq + send the answer in the background
 				ctx.waitUntil(
 					(async () => {
-						const answer = await processQuestion(question, env);
+						let answer;
+
+						if (command === "ask") {
+							const question = interaction.data.options[0].value;
+							answer = await processQuestion(question, env);
+						} else if (command === "explain") {
+							const symbol = interaction.data.options[0].value;
+							answer = await snapshot(symbol, env);
+						}
+
 						await sendDiscordResponse(interaction, answer);
 					})()
 				);
