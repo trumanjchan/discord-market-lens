@@ -1,6 +1,6 @@
 import nacl from "tweetnacl";
 import { processQuestion, sendDiscordResponse } from "./groq.js";
-import { snapshot } from "./alpaca.js";
+import { snapshot, articles } from "./alpaca.js";
 
 export default {
 	async fetch(request, env, ctx) {
@@ -62,7 +62,16 @@ export default {
 							answer = await processQuestion(question, env);
 						} else if (command === "explain") {
 							const symbol = interaction.data.options[0].value;
-							answer = await snapshot(symbol, env);
+							const snapshotData = await snapshot(symbol, env);
+							const articlesData = await articles(symbol, env);
+
+							answer = await processQuestion(`Explain why ${symbol} is moving today based on the following stock data and news article summaries. Prioritize the most significant catalysts, distinguish confirmed news from speculation, and acknowledge if the data does not sufficiently explain the movement.
+
+								Stock data:
+								${snapshotData}
+
+								News article summaries:
+								${articlesData.join("\n\n")}`, env);
 						}
 
 						await sendDiscordResponse(interaction, answer);

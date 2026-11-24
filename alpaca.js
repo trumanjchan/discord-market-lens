@@ -17,3 +17,13 @@ export async function snapshot(symbol, env) {
 
     return `${symbol.toUpperCase()} ${changePercent.toFixed(2)}%`;
 }
+
+export async function articles(symbol, env) {
+	const res = await fetch(`https://data.alpaca.markets/v1beta1/news?sort=desc&symbols=${symbol}&limit=50`, options(env));
+
+    const data = await res.json();
+
+	const news = data.news.map(article => article.summary).filter(summary => summary);
+
+	return news;
+}
