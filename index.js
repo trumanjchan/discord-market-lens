@@ -52,7 +52,7 @@ export default {
 			if (interaction.type === 2) {
 				const command = interaction.data.name;
 
-				// Run Groq + send the answer in the background
+				// Feed the prompt with percent change and article context to the LLM model and process the question in the background, sending the answer when ready
 				ctx.waitUntil(
 					(async () => {
 						let answer;
@@ -62,16 +62,21 @@ export default {
 							answer = await processQuestion(question, env);
 						} else if (command === "explain") {
 							const symbol = interaction.data.options[0].value;
-							const snapshotData = await snapshot(symbol, env);
 							const articlesData = await articles(symbol, env);
 
-							answer = await processQuestion(`Explain why ${symbol} is moving today based on the following stock data and news article summaries. Prioritize the most significant catalysts, distinguish confirmed news from speculation, and acknowledge if the data does not sufficiently explain the movement.
+							if (articlesData.length === 0) {
+								answer = `No news articles found for ${symbol}.`;
+							} else {
+								const snapshotData = await snapshot(symbol, env);
 
-								Stock data:
-								${snapshotData}
+								answer = await processQuestion(`Explain why ${symbol} is moving today based on the following stock data and news article summaries. Prioritize the most significant catalysts, distinguish confirmed news from speculation, and acknowledge if the data does not sufficiently explain the movement.
 
-								News article summaries:
-								${articlesData.join("\n\n")}`, env);
+									Stock data:
+									${snapshotData}
+
+									News article summaries:
+									${articlesData.join("\n\n")}`, env);
+							}
 						}
 
 						await sendDiscordResponse(interaction, answer);
