@@ -8,7 +8,7 @@ export async function processQuestion(prompt, env) {
     });
 
     const response = await client.responses.create({
-        model: "openai/gpt-oss-20b",
+        model: env.MODEL,
         instructions: `You are a helpful Discord assistant. Answer the user's question directly and concisely.
 
         - Aim for 3-6 sentences when appropriate.

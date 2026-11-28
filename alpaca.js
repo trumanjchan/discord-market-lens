@@ -7,7 +7,7 @@ const options = (env) => ({
 	}
 });
 
-export async function snapshot(symbol, env) {
+export async function alpacaSnapshot(symbol, env) {
     const res = await fetch(`https://data.alpaca.markets/v2/stocks/${symbol}/snapshot?feed=iex`, options(env));
 
     const data = await res.json();
@@ -18,7 +18,7 @@ export async function snapshot(symbol, env) {
     return `${symbol.toUpperCase()} ${changePercent.toFixed(2)}%`;
 }
 
-export async function articles(symbol, env) {
+export async function alpacaArticles(symbol, env) {
 	const res = await fetch(`https://data.alpaca.markets/v1beta1/news?sort=desc&symbols=${symbol}&limit=50`, options(env));
 
     const data = await res.json();

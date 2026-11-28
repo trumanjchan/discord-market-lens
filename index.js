@@ -1,6 +1,7 @@
 import nacl from "tweetnacl";
 import { processQuestion, sendDiscordResponse } from "./groq.js";
-import { snapshot, articles } from "./alpaca.js";
+import { alpacaSnapshot, alpacaArticles } from "./alpaca.js";
+import { finnhubArticles } from "./finnhub.js";
 
 export default {
 	async fetch(request, env, ctx) {
@@ -62,20 +63,29 @@ export default {
 							answer = await processQuestion(question, env);
 						} else if (command === "explain") {
 							const symbol = interaction.data.options[0].value;
-							const articlesData = await articles(symbol, env);
+							const alpacaArticlesData = await alpacaArticles(symbol, env);
+							const finnhubArticlesData = await finnhubArticles(symbol, env);
 
-							if (articlesData.length === 0) {
+							if (alpacaArticlesData.length === 0 && finnhubArticlesData.length === 0) {
 								answer = `No news articles found for ${symbol}.`;
 							} else {
-								const snapshotData = await snapshot(symbol, env);
+								const snapshotData = await alpacaSnapshot(symbol, env);
 
-								answer = await processQuestion(`Explain why ${symbol} is moving today based on the following stock data and news article summaries. Prioritize the most significant catalysts, distinguish confirmed news from speculation, and acknowledge if the data does not sufficiently explain the movement.
+								answer = await processQuestion(`Explain the price movement of ${symbol} today based on the following stock data and news article summaries.
+									Prioritize:
+									- Directly mentions the company or ticker.
+									- Earnings, guidance, analyst upgrades/downgrades.
+									- Major contracts, acquisitions, partnerships.
+									- Regulatory announcements or litigation.
+									- Significant product announcements.
+									- Articles published around the time of the unusual price movement.
 
 									Stock data:
 									${snapshotData}
 
 									News article summaries:
-									${articlesData.join("\n\n")}`, env);
+									${alpacaArticlesData.join("\n\n")}
+									${finnhubArticlesData.map(article => article.summary).filter(summary => summary).join("\n\n")}`, env);
 							}
 						}
 
