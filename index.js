@@ -1,7 +1,7 @@
 import nacl from "tweetnacl";
 import { processQuestion, sendDiscordResponse } from "./groq.js";
-import { alpacaSnapshot, alpacaArticles } from "./alpaca.js";
-import { finnhubArticles } from "./finnhub.js";
+import { finnhubQuote, finnhubArticles } from "./finnhub.js";
+import { alpacaArticles } from "./alpaca.js";
 
 export default {
 	async fetch(request, env, ctx) {
@@ -62,16 +62,17 @@ export default {
 							const question = interaction.data.options[0].value;
 							answer = await processQuestion(question, env);
 						} else if (command === "explain") {
-							const symbol = interaction.data.options[0].value;
+							const symbol = interaction.data.options[0].value.trim().toUpperCase();
 							const alpacaArticlesData = await alpacaArticles(symbol, env);
 							const finnhubArticlesData = await finnhubArticles(symbol, env);
 
 							if (alpacaArticlesData.length === 0 && finnhubArticlesData.length === 0) {
 								answer = `No news articles found for ${symbol}.`;
 							} else {
-								const snapshotData = await alpacaSnapshot(symbol, env);
+								const finnhubQuoteData = await finnhubQuote(symbol, env);
 
 								answer = await processQuestion(`Explain the price movement of ${symbol} today based on the following stock data and news article summaries.
+									
 									Prioritize:
 									- Directly mentions the company or ticker.
 									- Earnings, guidance, analyst upgrades/downgrades.
@@ -81,7 +82,7 @@ export default {
 									- Articles published around the time of the unusual price movement.
 
 									Stock data:
-									${snapshotData}
+									${finnhubQuoteData}
 
 									News article summaries:
 									${alpacaArticlesData.join("\n\n")}
