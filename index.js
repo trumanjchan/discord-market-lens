@@ -45,10 +45,15 @@ function simpleDamerauLevenshtein(a, b) {
 			}
 		}
 
-		// account for 2 adjacent substitutions as 1 transposition, such as DXYZ vs DYXZ
+		// account for 2 adjacent substitutions as 1 adjacent transposition, such as DXYZ vs DYXZ
+		// 1 adjacent transposition counts if the two adjacent letters are different, and all letters before and after the matched pair match
 		if (diffLetterCount === 2) {
 			for (let i = 0; i < alength - 1; i++) {
-				if (a[i] === b[i+1] && b[i] === a[i+1]) {
+				if (a[i] === b[i+1] && b[i] === a[i+1] && 
+					a[i] !== a[i+1] && 
+            		a.slice(0, i) === b.slice(0, i) && 
+            		a.slice(i+2) === b.slice(i+2)
+				) {
 					diffLetterCount = 1;
 					break;
 				}
