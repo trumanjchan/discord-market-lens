@@ -4,7 +4,7 @@ import { finnhubQuote, finnhubArticles } from "./finnhub.js";
 import { alpacaArticles } from "./alpaca.js";
 import stockSymbols from "./US-stock-symbols_Nov2026.json";
 
-function simpleLevenshtein(a, b) {
+function simpleDamerauLevenshtein(a, b) {
 	const alength = a.length;
 	const blength = b.length;
 
@@ -12,7 +12,7 @@ function simpleLevenshtein(a, b) {
 	var diffLengthCount = 0;
 	var diffLetterCount = 0;
 
-	// exactly 1 insertion or deletion
+	// exactly 1 insertion or deletion, such as GOOGL vs GOOG
 	if (diffLength === 1) {
 		const longer = alength > blength ? a : b;
 		const shorter = alength > blength ? b : a;
@@ -37,11 +37,21 @@ function simpleLevenshtein(a, b) {
 		}
 	}
 
-	// exactly 1 substitution
 	if (alength === blength) {
+		// exactly 1 substitution, such as AAPL vs APPL
 		for (let i = 0; i < alength; i++) {
 			if (a[i] !== b[i]) {
 				diffLetterCount++;
+			}
+		}
+
+		// account for 2 adjacent substitutions as 1 transposition, such as DXYZ vs DYXZ
+		if (diffLetterCount === 2) {
+			for (let i = 0; i < alength - 1; i++) {
+				if (a[i] === b[i+1] && b[i] === a[i+1]) {
+					diffLetterCount = 1;
+					break;
+				}
 			}
 		}
 	}
@@ -147,7 +157,7 @@ export default {
 							} else {
 								const matches = stockSymbols.map(stock => ({
 									...stock,
-									distance: simpleLevenshtein(input, stock.symbol)
+									distance: simpleDamerauLevenshtein(input, stock.symbol)
 								}))
 								.filter(stock => stock.distance === 1);
 
