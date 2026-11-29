@@ -41,3 +41,11 @@ export async function finnhubArticles(symbol, env) {
         });
     });
 }
+
+/*
+export async function finnhubStockSymbols(env) {
+    const res = await fetch(`https://finnhub.io/api/v1/stock/symbol?exchange=US&token=${env.FINNHUB_API_KEY}`);
+
+    return res.json();
+}
+*/

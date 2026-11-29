@@ -2,6 +2,56 @@ import nacl from "tweetnacl";
 import { processQuestion, sendDiscordResponse } from "./groq.js";
 import { finnhubQuote, finnhubArticles } from "./finnhub.js";
 import { alpacaArticles } from "./alpaca.js";
+import stockSymbols from "./US-stock-symbols_Nov2026.json";
+
+function simpleLevenshtein(a, b) {
+	const alength = a.length;
+	const blength = b.length;
+
+	var diffLength = Math.abs(alength - blength);
+	var diffLengthCount = 0;
+	var diffLetterCount = 0;
+
+	// exactly 1 insertion or deletion
+	if (diffLength === 1) {
+		const longer = alength > blength ? a : b;
+		const shorter = alength > blength ? b : a;
+
+		var j = 0;
+		var k = 0;
+
+		while (j < longer.length && k < shorter.length) {
+			if (longer[j] === shorter[k]) {
+				j++;
+				k++;
+			} else {
+				j++;
+				diffLengthCount++;
+
+				if (diffLengthCount > 1) return 0;
+			}
+		}
+
+		if (diffLengthCount === 0) {
+			diffLengthCount = 1;
+		}
+	}
+
+	// exactly 1 substitution
+	if (alength === blength) {
+		for (let i = 0; i < alength; i++) {
+			if (a[i] !== b[i]) {
+				diffLetterCount++;
+			}
+		}
+	}
+
+	if (diffLengthCount === 1 || diffLetterCount === 1) {
+		return 1;
+	}
+
+	return 0;
+}
 
 export default {
 	async fetch(request, env, ctx) {
@@ -62,31 +112,48 @@ export default {
 							const question = interaction.data.options[0].value;
 							answer = await processQuestion(question, env);
 						} else if (command === "explain") {
-							const symbol = interaction.data.options[0].value.trim().toUpperCase();
-							const alpacaArticlesData = await alpacaArticles(symbol, env);
-							const finnhubArticlesData = await finnhubArticles(symbol, env);
+							const input = interaction.data.options[0].value.trim().toUpperCase();
 
-							if (alpacaArticlesData.length === 0 && finnhubArticlesData.length === 0) {
-								answer = `No news articles found for ${symbol}.`;
+							const exactMatch = stockSymbols.find(stock =>
+								stock.symbol === input
+							);
+
+							if (exactMatch) {
+								const alpacaArticlesData = await alpacaArticles(exactMatch.symbol, env);
+								const finnhubArticlesData = await finnhubArticles(exactMatch.symbol, env);
+
+								if (alpacaArticlesData.length === 0 && finnhubArticlesData.length === 0) {
+									answer = `No news articles found for ${exactMatch.symbol}.`;
+								} else {
+									const finnhubQuoteData = await finnhubQuote(exactMatch.symbol, env);
+
+									answer = await processQuestion(`Explain the price movement of ${exactMatch.symbol} today based on the following stock data and news article summaries.
+										
+										Prioritize:
+										- Directly mentions the company or ticker.
+										- Earnings, guidance, analyst upgrades/downgrades.
+										- Major contracts, acquisitions, partnerships.
+										- Regulatory announcements or litigation.
+										- Significant product announcements.
+										- Articles published around the time of the unusual price movement.
+
+										Stock data:
+										${finnhubQuoteData}
+
+										News article summaries:
+										${alpacaArticlesData.join("\n\n")}
+										${finnhubArticlesData.map(article => article.summary).filter(summary => summary).join("\n\n")}`, env);
+								}
 							} else {
-								const finnhubQuoteData = await finnhubQuote(symbol, env);
+								const matches = stockSymbols.map(stock => ({
+									...stock,
+									distance: simpleLevenshtein(input, stock.symbol)
+								}))
+								.filter(stock => stock.distance === 1);
 
-								answer = await processQuestion(`Explain the price movement of ${symbol} today based on the following stock data and news article summaries.
-									
-									Prioritize:
-									- Directly mentions the company or ticker.
-									- Earnings, guidance, analyst upgrades/downgrades.
-									- Major contracts, acquisitions, partnerships.
-									- Regulatory announcements or litigation.
-									- Significant product announcements.
-									- Articles published around the time of the unusual price movement.
-
-									Stock data:
-									${finnhubQuoteData}
-
-									News article summaries:
-									${alpacaArticlesData.join("\n\n")}
-									${finnhubArticlesData.map(article => article.summary).filter(summary => summary).join("\n\n")}`, env);
+								answer = `${input} not found. Did you mean...\n` + matches.map(match =>
+									`• **${match.symbol}** - ${match.description}`
+								).join("\n");
 							}
 						}
 

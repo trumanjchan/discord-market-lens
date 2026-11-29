@@ -1,3 +1,4 @@
 node_modules
 .env
 .wrangler
+US-stock-symbols_Nov2026.json
