@@ -12,7 +12,11 @@ export async function alpacaArticles(symbol, env) {
 
     const data = await res.json();
 
-	const news = data.news.map(article => article.summary).filter(summary => summary);
+	const news = data.news.map(article => ({
+		url: article.url,
+		summary: article.summary
+	})).filter(article => article.summary);
+	console.log(`Alpaca articles for ${symbol}`, news);
 
 	return news;
 }

@@ -135,11 +135,25 @@ export default {
 
 							if (exactMatch) {
 								const alpacaArticlesData = await alpacaArticles(exactMatch.symbol, env);
+								console.log(`Alpaca articles for ${exactMatch.symbol}:`, alpacaArticlesData.length);
 								const finnhubArticlesData = await finnhubArticles(exactMatch.symbol, env);
+								console.log(`Finnhub articles for ${exactMatch.symbol}:`, finnhubArticlesData.length);
 
 								if (alpacaArticlesData.length === 0 && finnhubArticlesData.length === 0) {
 									answer = `No news articles found for ${exactMatch.symbol}.`;
 								} else {
+									const combinedNews = [...alpacaArticlesData, ...finnhubArticlesData];
+
+									const uniqueNews = [
+										...new Map(
+											combinedNews.filter(article => article.summary).map(article => [article.summary.toLowerCase().trim().replace(/\s+/g, " "), article])
+										).values()
+									];
+									const duplicatesRemoved = combinedNews.length - uniqueNews.length;
+									console.log(`Total articles: ${combinedNews.length}`);
+									console.log(`Duplicate articles removed: ${duplicatesRemoved}`);
+									console.log(`Unique articles remaining: ${uniqueNews.length}`);
+
 									const finnhubQuoteData = await finnhubQuote(exactMatch.symbol, env);
 
 									answer = await processQuestion(`Explain the price movement of ${exactMatch.symbol} today based on the following stock data and news article summaries.
@@ -156,8 +170,7 @@ export default {
 										${finnhubQuoteData}
 
 										News article summaries:
-										${alpacaArticlesData.join("\n\n")}
-										${finnhubArticlesData.map(article => article.summary).filter(summary => summary).join("\n\n")}`, env);
+										${uniqueNews.map(article => article.summary).join("\n\n")}`, env);
 								}
 							} else {
 								const matches = stockSymbols.map(stock => ({
